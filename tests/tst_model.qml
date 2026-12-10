@@ -389,4 +389,43 @@ TestCase {
     compare(options.length, 1)
     compare(options[0].value, "")
   }
+
+  function test_preview_restore_leaves_an_inactive_temperature_to_the_driver() {
+    var writes = Model.previewRestoreWrites(Model.parseState(sampleState).controls)
+    compare(writes.length, 1)
+    compare(writes[0].name, "white_balance_automatic")
+    compare(writes[0].value, "1")
+  }
+
+  function manualWhiteBalanceState(temperature) {
+    return [
+      "DEVICE\t/dev/video2\tUSB Camera\tusb-0000:00:14.0-3 | pci0000:00/usb1/1-3",
+      "  white_balance_temperature 0x0098091a (int) : min=2800 max=7500 step=10 default=5000 value=" + temperature + " flags=has-min-max",
+      "  white_balance_automatic 0x0098090c (bool) : default=1 value=0",
+      "  gain 0x00980913 (int) : min=0 max=255 step=1 default=0 value=64 flags=has-min-max"
+    ].join("\n")
+  }
+
+  function test_preview_restore_turns_auto_white_balance_off_before_the_temperature_data() {
+    return [
+      { tag: "minimum", temperature: "2800" },
+      { tag: "default", temperature: "5000" },
+      { tag: "off-step", temperature: "6237" },
+      { tag: "maximum", temperature: "7500" }
+    ]
+  }
+
+  function test_preview_restore_turns_auto_white_balance_off_before_the_temperature(data) {
+    var writes = Model.previewRestoreWrites(Model.parseState(manualWhiteBalanceState(data.temperature)).controls)
+    compare(writes.length, 2)
+    compare(writes[0].name, "white_balance_automatic")
+    compare(writes[0].value, "0")
+    compare(writes[1].name, "white_balance_temperature")
+    compare(writes[1].value, data.temperature)
+  }
+
+  function test_preview_restore_without_white_balance_controls() {
+    compare(Model.previewRestoreWrites([]).length, 0)
+    compare(Model.previewRestoreWrites(null).length, 0)
+  }
 }
