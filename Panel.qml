@@ -29,6 +29,9 @@ Panel {
   property string lastNotice: ""
   property var writeQueue: []
   property var activeWrite: null
+  property bool previewReadRequested: false
+  property bool stateReadServesPreview: false
+  property bool previewSettingsRead: false
 
   readonly property var barIdentity: hostWidget || root
   readonly property bool connected: device !== ""
@@ -57,6 +60,8 @@ Panel {
   readonly property var resolutionChoices: Model.resolutionOptions(root.previewFormats)
 
   function open() {
+    root.previewSettingsRead = false
+    root.previewReadRequested = true
     root.refresh()
     root.controller.show()
   }
@@ -94,6 +99,8 @@ Panel {
     var selected = String(value || "")
     if (selected !== "" && !/^\/dev\/video\d+$/.test(selected)) return
     root.targetDevice = selected
+    root.previewSettingsRead = false
+    root.previewReadRequested = true
     root.device = ""
     root.deviceName = "Webcam"
     root.controls = []
@@ -124,21 +131,24 @@ Panel {
     root.lastError = ""
     root.lastNotice = ""
     root.stateRequestDevice = root.targetDevice
+    root.stateReadServesPreview = root.previewReadRequested
+    root.previewReadRequested = false
     stateProc.command = ["bash", root.helperPath, "state", root.stateRequestDevice]
     stateProc.running = true
   }
 
   function applyState(text) {
-    if (root.editing) return
+    if (root.editing) return false
     var state = Model.parseState(text)
+    root.controls = state.controls
     root.device = state.device
     root.deviceName = state.deviceName || state.device || "Webcam"
-    root.controls = state.controls
     // Capture cards expose no controls at all -- that is the hardware being a
     // capture card, not a failure, so it must not read as an error.
     root.lastNotice = (root.connected && root.controls.length === 0)
       ? "This device reports no V4L2 controls, which is normal for a capture card. Preview and resolution still work."
       : ""
+    return true
   }
 
   function updateValue(name, value) {
@@ -232,8 +242,9 @@ Panel {
         if (!root || typeof root.applyState !== "function") return
         root.loading = false
         var stale = root.stateRequestDevice !== root.targetDevice
+        var applied = false
         if (!stale && exitCode === 0) {
-          root.applyState(stateOutput.text)
+          applied = root.applyState(stateOutput.text)
         } else if (!stale) {
           root.device = ""
           root.deviceName = "Webcam"
@@ -242,6 +253,11 @@ Panel {
           root.lastError = message !== "" ? message : "Could not read webcam controls."
           root.refreshDevices()
         }
+        if (root.stateReadServesPreview) {
+          if (applied) root.previewSettingsRead = true
+          else root.previewReadRequested = true
+        }
+        root.stateReadServesPreview = false
         if (root.refreshPending) {
           root.refreshPending = false
           Qt.callLater(root.refreshState)
@@ -299,7 +315,7 @@ Panel {
           Loader {
             id: previewLoader
             anchors.fill: parent
-            active: root.opened && root.connected
+            active: root.opened && root.connected && root.previewSettingsRead
             sourceComponent: previewComponent
           }
 
@@ -540,7 +556,24 @@ Panel {
         })
       }
 
-      Component.onCompleted: previewHost.applyFormat()
+      readonly property var restoreWrites: Model.previewRestoreWrites(root.controls)
+      function restoreSettings() {
+        restoreTimer.restart()
+      }
+
+      Timer {
+        id: restoreTimer
+        interval: 50
+        repeat: false
+        onTriggered: previewHost.restoreWrites.forEach(function(write) {
+          root.queueWrite(write.name, write.value, false)
+        })
+      }
+
+      Component.onCompleted: {
+        previewHost.applyFormat()
+        previewHost.restoreSettings()
+      }
       readonly property string stateLabel: matchedDevice === null ? "UNAVAILABLE"
         : (camera.error !== Camera.NoError ? "IN USE / ERROR" : "LIVE")
 
@@ -550,8 +583,16 @@ Panel {
         active: previewHost.matchedDevice !== null
         // Switching device in place -- the saved device changed while the panel
         // was open -- keeps the V4L2 backend active, so this is the only hook.
-        onCameraDeviceChanged: previewHost.applyFormat()
-        onActiveChanged: if (camera.active) previewHost.applyFormat()
+        onCameraDeviceChanged: {
+          previewHost.applyFormat()
+          previewHost.restoreSettings()
+        }
+        onCameraFormatChanged: previewHost.restoreSettings()
+        onActiveChanged: {
+          if (!camera.active) return
+          previewHost.applyFormat()
+          previewHost.restoreSettings()
+        }
         onErrorOccurred: function(error, errorString) { previewHost.cameraError = errorString }
       }
 

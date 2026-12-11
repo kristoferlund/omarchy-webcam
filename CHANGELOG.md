@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening the panel no longer turns automatic white balance back on. Qt Multimedia's V4L2 backend turns it on each time it opens the camera for the preview, which threw away a manual white balance and temperature. The preview now starts only after the panel has read the camera's settings, and writes white balance back each time Qt opens the device.
+
 ## [0.2.0] - 2026-10-14
 
 ### Added

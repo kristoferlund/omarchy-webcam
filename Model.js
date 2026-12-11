@@ -388,6 +388,21 @@ function control(controls, name) {
   return null
 }
 
+var PREVIEW_RESET_CONTROLS = ["white_balance_automatic", "white_balance_temperature"]
+
+function previewRestoreWrites(controls) {
+  var automatic = control(controls || [], "white_balance_automatic")
+  if (!automatic || !automatic.hasValue || String(automatic.rawValue) !== "0") return []
+  var writes = []
+  for (var i = 0; i < PREVIEW_RESET_CONTROLS.length; i++) {
+    var source = control(controls || [], PREVIEW_RESET_CONTROLS[i])
+    if (!source || !source.hasValue || source.readOnly || source.inactive
+        || source.grabbed || source.compound) continue
+    writes.push({ name: source.name, value: String(source.rawValue) })
+  }
+  return writes
+}
+
 function optionLabel(control, fallback) {
   if (!control) return fallback
   for (var i = 0; i < control.options.length; i++) {
