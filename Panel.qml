@@ -99,6 +99,8 @@ Panel {
     var selected = String(value || "")
     if (selected !== "" && !/^\/dev\/video\d+$/.test(selected)) return
     root.targetDevice = selected
+    root.previewSettingsRead = false
+    root.previewReadRequested = true
     root.device = ""
     root.deviceName = "Webcam"
     root.controls = []
@@ -136,16 +138,17 @@ Panel {
   }
 
   function applyState(text) {
-    if (root.editing) return
+    if (root.editing) return false
     var state = Model.parseState(text)
+    root.controls = state.controls
     root.device = state.device
     root.deviceName = state.deviceName || state.device || "Webcam"
-    root.controls = state.controls
     // Capture cards expose no controls at all -- that is the hardware being a
     // capture card, not a failure, so it must not read as an error.
     root.lastNotice = (root.connected && root.controls.length === 0)
       ? "This device reports no V4L2 controls, which is normal for a capture card. Preview and resolution still work."
       : ""
+    return true
   }
 
   function updateValue(name, value) {
@@ -239,8 +242,9 @@ Panel {
         if (!root || typeof root.applyState !== "function") return
         root.loading = false
         var stale = root.stateRequestDevice !== root.targetDevice
+        var applied = false
         if (!stale && exitCode === 0) {
-          root.applyState(stateOutput.text)
+          applied = root.applyState(stateOutput.text)
         } else if (!stale) {
           root.device = ""
           root.deviceName = "Webcam"
@@ -249,8 +253,10 @@ Panel {
           root.lastError = message !== "" ? message : "Could not read webcam controls."
           root.refreshDevices()
         }
-        if (stale && root.stateReadServesPreview) root.previewReadRequested = true
-        else if (root.stateReadServesPreview) root.previewSettingsRead = true
+        if (root.stateReadServesPreview) {
+          if (applied) root.previewSettingsRead = true
+          else root.previewReadRequested = true
+        }
         root.stateReadServesPreview = false
         if (root.refreshPending) {
           root.refreshPending = false
@@ -552,10 +558,15 @@ Panel {
 
       readonly property var restoreWrites: Model.previewRestoreWrites(root.controls)
       function restoreSettings() {
-        var writes = previewHost.restoreWrites
-        Qt.callLater(function() {
-          if (!previewHost) return
-          writes.forEach(function(write) { root.queueWrite(write.name, write.value, false) })
+        restoreTimer.restart()
+      }
+
+      Timer {
+        id: restoreTimer
+        interval: 50
+        repeat: false
+        onTriggered: previewHost.restoreWrites.forEach(function(write) {
+          root.queueWrite(write.name, write.value, false)
         })
       }
 
@@ -577,7 +588,11 @@ Panel {
           previewHost.restoreSettings()
         }
         onCameraFormatChanged: previewHost.restoreSettings()
-        onActiveChanged: if (camera.active) previewHost.applyFormat()
+        onActiveChanged: {
+          if (!camera.active) return
+          previewHost.applyFormat()
+          previewHost.restoreSettings()
+        }
         onErrorOccurred: function(error, errorString) { previewHost.cameraError = errorString }
       }
 

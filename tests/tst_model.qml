@@ -390,11 +390,15 @@ TestCase {
     compare(options[0].value, "")
   }
 
-  function test_preview_restore_leaves_an_inactive_temperature_to_the_driver() {
-    var writes = Model.previewRestoreWrites(Model.parseState(sampleState).controls)
-    compare(writes.length, 1)
-    compare(writes[0].name, "white_balance_automatic")
-    compare(writes[0].value, "1")
+  function test_preview_restore_writes_nothing_in_auto_white_balance() {
+    compare(Model.previewRestoreWrites(Model.parseState(sampleState).controls).length, 0)
+  }
+
+  function test_preview_restore_writes_nothing_without_an_auto_white_balance_control() {
+    var controls = Model.parseState(manualWhiteBalanceState("5000")).controls.filter(function(source) {
+      return source.name !== "white_balance_automatic"
+    })
+    compare(Model.previewRestoreWrites(controls).length, 0)
   }
 
   function manualWhiteBalanceState(temperature) {
