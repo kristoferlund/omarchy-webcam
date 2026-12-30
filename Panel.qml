@@ -395,7 +395,7 @@ Panel {
             anchors.right: refreshButton.left
             anchors.rightMargin: Style.space(4)
             anchors.verticalCenter: parent.verticalCenter
-            iconText: "󰦛"
+            iconText: "󰕌"
             tooltipText: "Restore all settings to defaults"
             foreground: root.contentForeground
             fontFamily: root.contentFontFamily
