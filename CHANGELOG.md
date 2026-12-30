@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- A "Restore defaults" button next to Refresh that puts every resettable control back to its driver-reported default. ([#7](https://github.com/kristoferlund/omarchy-webcam/issues/7))
+
 ## [0.2.0] - 2026-10-14
 
 ### Added
