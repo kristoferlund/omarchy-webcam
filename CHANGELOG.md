@@ -6,9 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-30
+
 ### Added
 
-- A "Restore defaults" button next to Refresh that puts every resettable control back to its driver-reported default. ([#7](https://github.com/kristoferlund/omarchy-webcam/issues/7))
+- A "Restore defaults" button next to Refresh. Click the Undo icon to restore all resettable controls to their driver-reported defaults, including anti-flicker. ([#8](https://github.com/kristoferlund/omarchy-webcam/pull/8), thanks [@MobitoTg](https://github.com/MobitoTg))
 
 ## [0.2.0] - 2026-10-14
 
@@ -42,7 +44,8 @@ Initial release.
 - `webcamctl` helper that restricts device arguments to `/dev/videoN` and validates control names and values before calling `v4l2-ctl`.
 - Device names and menu labels are sanitized before they are rendered.
 
-[Unreleased]: https://github.com/kristoferlund/omarchy-webcam/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/kristoferlund/omarchy-webcam/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/kristoferlund/omarchy-webcam/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/kristoferlund/omarchy-webcam/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/kristoferlund/omarchy-webcam/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/kristoferlund/omarchy-webcam/releases/tag/v0.1.0
