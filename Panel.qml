@@ -150,6 +150,20 @@ Panel {
     root.queueWrite(control.name, control.rawDefault, true)
   }
 
+  // Put every resettable control back to the default the driver reports.
+  // Auto toggles go last so their manual partners are written while still active.
+  function resetAll() {
+    const manual = [], auto = []
+    for (let i = 0; i < root.controls.length; i++) {
+      const c = root.controls[i]
+      if (!Model.canReset(c)) continue
+      if (String(c.value) === String(c.defaultValue)) continue
+      if (/auto/.test(c.name)) auto.push(c); else manual.push(c)
+    }
+    const all = manual.concat(auto)
+    for (let j = 0; j < all.length; j++) root.queueWrite(all[j].name, all[j].rawDefault, true)
+  }
+
   function queueWrite(name, value, optimistic) {
     var writeValue = String(value)
     if (optimistic !== false) root.updateValue(name, writeValue)
@@ -346,7 +360,7 @@ Panel {
             id: heroLabels
             anchors.left: heroIcon.right
             anchors.leftMargin: Style.space(12)
-            anchors.right: refreshButton.left
+            anchors.right: resetAllButton.left
             anchors.rightMargin: Style.space(8)
             anchors.verticalCenter: parent.verticalCenter
             spacing: Style.space(1)
@@ -374,6 +388,20 @@ Panel {
               elide: Text.ElideRight
               textFormat: Text.PlainText
             }
+          }
+
+          PanelActionButton {
+            id: resetAllButton
+            anchors.right: refreshButton.left
+            anchors.rightMargin: Style.space(4)
+            anchors.verticalCenter: parent.verticalCenter
+            iconText: "󰦛"
+            tooltipText: "Restore all settings to defaults"
+            foreground: root.contentForeground
+            fontFamily: root.contentFontFamily
+            enabled: !root.loading && root.connected
+            focusable: true
+            onClicked: root.resetAll()
           }
 
           PanelActionButton {
